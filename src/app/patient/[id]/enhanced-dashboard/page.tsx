@@ -15,9 +15,8 @@ import PredictiveForecasting from '@/components/PredictiveForecasting';
 import LiveDashboard from '@/components/LiveDashboard';
 import InsuranceDocumentation from '@/components/InsuranceDocumentation';
 import SessionRecording from '@/components/SessionRecording';
-import Gamification from '@/components/Gamification';
-import DemoMetrics from '@/components/DemoMetrics';
-import { Patient, ProgressMetric, Recommendation, SessionNote } from '@/lib/types';
+import PatientHistory from '@/components/PatientHistory';
+import { Patient, ProgressMetric, Recommendation, SessionNote, SessionTracking } from '@/lib/types';
 import { 
   ArrowLeft, 
   FileText, 
@@ -25,18 +24,20 @@ import {
   TrendingUp, 
   Loader2,
   Mic,
-  Heart,
+  Download,
+  Play,
+  Square,
   BarChart3,
   Activity,
   DollarSign,
   Award,
   Target,
-  Zap,
   Users,
   Sparkles,
   Rocket,
   Shield,
-  Database
+  Database,
+  History
 } from 'lucide-react';
 
 export default function EnhancedPatientDetailPage() {
@@ -49,6 +50,8 @@ export default function EnhancedPatientDetailPage() {
   const [progressMetrics, setProgressMetrics] = useState<ProgressMetric[]>([]);
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [sessionNotes, setSessionNotes] = useState<SessionNote[]>([]);
+  const [sessionTracking, setSessionTracking] = useState<SessionTracking[]>([]);
+  const [activeSession, setActiveSession] = useState<SessionTracking | null>(null);
   const [loading, setLoading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
@@ -71,46 +74,105 @@ export default function EnhancedPatientDetailPage() {
             id: 'note-1',
             patientId,
             date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            noteText: 'Patient showed good engagement in fine motor activities. Completed puzzle with minimal assistance. Demonstrated improved pencil grip.'
+            noteText: 'Patient showed good engagement in fine motor activities. Completed puzzle with minimal assistance. Demonstrated improved pencil grip.',
+            points: 85,
+            sessionNumber: 1,
+            isActive: false
           },
           {
             id: 'note-2',
             patientId,
             date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            noteText: 'Worked on balance and coordination activities. Patient showed progress in walking on balance beam. Some frustration observed but overall positive session.'
+            noteText: 'Worked on balance and coordination activities. Patient showed progress in walking on balance beam. Some frustration observed but overall positive session.',
+            points: 72,
+            sessionNumber: 2,
+            isActive: false
           }
         ];
         setSessionNotes(sampleNotes);
         
-        // Generate some sample progress metrics
+        // Generate session tracking data
+        const sampleTracking: SessionTracking[] = [
+          {
+            sessionId: 'session-1',
+            patientId,
+            sessionNumber: 1,
+            date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            startTime: '09:00',
+            endTime: '10:00',
+            isActive: false,
+            points: 85,
+            activities: ['Fine Motor Skills', 'Puzzle Completion'],
+            mood: 'Positive',
+            willingnessToShare: 8,
+            notes: 'Good engagement and progress'
+          },
+          {
+            sessionId: 'session-2',
+            patientId,
+            sessionNumber: 2,
+            date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            startTime: '09:30',
+            endTime: '10:30',
+            isActive: false,
+            points: 72,
+            activities: ['Balance Training', 'Coordination Exercises'],
+            mood: 'Mixed',
+            willingnessToShare: 6,
+            notes: 'Some frustration but overall positive'
+          }
+        ];
+        setSessionTracking(sampleTracking);
+        
+        // Generate some sample progress metrics with new skill areas
         const sampleMetrics: ProgressMetric[] = [
           {
             patientId,
             date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            skillArea: 'Fine Motor',
-            score: 0.6,
-            summary: 'Good progress in fine motor skills'
+            skillArea: 'Willingness to Share',
+            score: 0.8,
+            summary: 'Good progress in willingness to share',
+            sessionId: 'session-1'
           },
           {
             patientId,
             date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            skillArea: 'Gross Motor',
-            score: 0.4,
-            summary: 'Developing gross motor coordination'
+            skillArea: 'Mood Changes',
+            score: 0.7,
+            summary: 'Positive mood changes observed',
+            sessionId: 'session-1'
+          },
+          {
+            patientId,
+            date: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            skillArea: 'Doctor Notes Quantified',
+            score: 0.85,
+            summary: 'Good progress documented in notes',
+            sessionId: 'session-1'
           },
           {
             patientId,
             date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            skillArea: 'Fine Motor',
-            score: 0.3,
-            summary: 'Initial fine motor assessment'
+            skillArea: 'Willingness to Share',
+            score: 0.6,
+            summary: 'Developing willingness to share',
+            sessionId: 'session-2'
           },
           {
             patientId,
             date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-            skillArea: 'Gross Motor',
-            score: 0.2,
-            summary: 'Beginning gross motor skills development'
+            skillArea: 'Mood Changes',
+            score: 0.5,
+            summary: 'Variable mood patterns observed',
+            sessionId: 'session-2'
+          },
+          {
+            patientId,
+            date: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+            skillArea: 'Doctor Notes Quantified',
+            score: 0.7,
+            summary: 'Moderate progress in documentation',
+            sessionId: 'session-2'
           }
         ];
         setProgressMetrics(sampleMetrics);
@@ -136,7 +198,10 @@ export default function EnhancedPatientDetailPage() {
         id: `note-${Date.now()}`,
         patientId,
         date: new Date().toISOString().split('T')[0],
-        noteText: sessionNote
+        noteText: sessionNote,
+        points: 0,
+        sessionNumber: sessionTracking.length + 1,
+        isActive: activeSession !== null
       };
 
       // Add to session notes
@@ -154,9 +219,25 @@ export default function EnhancedPatientDetailPage() {
       if (analysisResponse.ok) {
         const newMetrics: ProgressMetric[] = await analysisResponse.json();
         
+        // Add session ID to metrics
+        const metricsWithSessionId = newMetrics.map(metric => ({
+          ...metric,
+          sessionId: activeSession?.sessionId || `session-${Date.now()}`
+        }));
+        
         // Add new metrics to existing ones
-        const updatedMetrics = [...progressMetrics, ...newMetrics];
+        const updatedMetrics = [...progressMetrics, ...metricsWithSessionId];
         setProgressMetrics(updatedMetrics);
+
+        // Calculate points based on analysis
+        const averageScore = metricsWithSessionId.reduce((sum, m) => sum + m.score, 0) / metricsWithSessionId.length;
+        const points = Math.round(averageScore * 100);
+        
+        // Update session points if active session exists
+        if (activeSession) {
+          updateSessionPoints(activeSession.sessionId, points);
+          newSessionNote.points = points;
+        }
 
         // Get recommendations based on the new metrics
         const recommendationsResponse = await fetch('/api/recommendations', {
@@ -185,6 +266,61 @@ export default function EnhancedPatientDetailPage() {
 
   const handleVoiceTranscriptComplete = (transcript: string) => {
     setSessionNote(transcript);
+  };
+
+  const startNewSession = () => {
+    // End any active session first
+    if (activeSession) {
+      endCurrentSession();
+    }
+    
+    const newSession: SessionTracking = {
+      sessionId: `session-${Date.now()}`,
+      patientId,
+      sessionNumber: sessionTracking.length + 1,
+      date: new Date().toISOString().split('T')[0],
+      startTime: new Date().toLocaleTimeString(),
+      isActive: true,
+      points: 0,
+      activities: [],
+      mood: 'Neutral',
+      willingnessToShare: 5,
+      notes: ''
+    };
+    
+    setActiveSession(newSession);
+    setSessionTracking(prev => [...prev, newSession]);
+  };
+
+  const endCurrentSession = () => {
+    if (activeSession) {
+      const endedSession = {
+        ...activeSession,
+        isActive: false,
+        endTime: new Date().toLocaleTimeString()
+      };
+      
+      setActiveSession(null);
+      setSessionTracking(prev => 
+        prev.map(session => 
+          session.sessionId === activeSession.sessionId ? endedSession : session
+        )
+      );
+    }
+  };
+
+  const updateSessionPoints = (sessionId: string, points: number) => {
+    setSessionTracking(prev => 
+      prev.map(session => 
+        session.sessionId === sessionId 
+          ? { ...session, points: Math.max(0, Math.min(100, points)) }
+          : session
+      )
+    );
+    
+    if (activeSession && activeSession.sessionId === sessionId) {
+      setActiveSession(prev => prev ? { ...prev, points: Math.max(0, Math.min(100, points)) } : null);
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -261,13 +397,18 @@ export default function EnhancedPatientDetailPage() {
             <Badge className="bg-green-100 text-green-800">
               Active
             </Badge>
+            {activeSession && (
+              <Badge className="bg-orange-100 text-orange-800">
+                Session {activeSession.sessionNumber} Active
+              </Badge>
+            )}
           </div>
         </div>
       </div>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-6">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-5">
           <TabsTrigger value="overview" className="flex items-center gap-1">
             <Activity className="h-4 w-4" />
             <span className="hidden sm:inline">Overview</span>
@@ -276,28 +417,24 @@ export default function EnhancedPatientDetailPage() {
             <Mic className="h-4 w-4" />
             <span className="hidden sm:inline">Voice AI</span>
           </TabsTrigger>
-          <TabsTrigger value="emotional" className="flex items-center gap-1">
-            <Heart className="h-4 w-4" />
-            <span className="hidden sm:inline">Emotional AI</span>
-          </TabsTrigger>
-          <TabsTrigger value="predictive" className="flex items-center gap-1">
+          <TabsTrigger value="ai-analysis" className="flex items-center gap-1">
             <Brain className="h-4 w-4" />
-            <span className="hidden sm:inline">Predictive</span>
+            <span className="hidden sm:inline">AI Analysis</span>
           </TabsTrigger>
           <TabsTrigger value="documentation" className="flex items-center gap-1">
             <FileText className="h-4 w-4" />
             <span className="hidden sm:inline">Documents</span>
           </TabsTrigger>
-          <TabsTrigger value="advanced" className="flex items-center gap-1">
-            <Zap className="h-4 w-4" />
-            <span className="hidden sm:inline">Advanced</span>
+          <TabsTrigger value="patient-history" className="flex items-center gap-1">
+            <History className="h-4 w-4" />
+            <span className="hidden sm:inline">Patient History</span>
           </TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Left Column - Session Note Input */}
+            {/* Left Column - Session Note Input and Audio Recording */}
             <div className="space-y-6">
               <Card>
                 <CardHeader>
@@ -333,17 +470,49 @@ export default function EnhancedPatientDetailPage() {
                 </CardContent>
               </Card>
 
+              {/* Audio Recording Section */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Mic className="h-5 w-5 text-purple-600" />
+                    Audio Recording
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <SessionRecording 
+                    patientId={patientId}
+                    patientName={patient.name}
+                    onTranscriptGenerated={setSessionNote}
+                  />
+                </CardContent>
+              </Card>
+
               {/* Recommendations */}
               <RecommendationsDisplay recommendations={recommendations} />
             </div>
 
-            {/* Right Column - Progress Chart */}
-            <div>
+            {/* Right Column - Progress Chart and Voice Analysis */}
+            <div className="space-y-6">
               <ProgressChart data={progressMetrics} />
+              
+              {/* Voice Analysis */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Mic className="h-5 w-5 text-green-600" />
+                    Voice Analysis
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <VoiceAnalysis 
+                    onTranscriptComplete={handleVoiceTranscriptComplete}
+                  />
+                </CardContent>
+              </Card>
               
               {/* Progress Summary */}
               {progressMetrics.length > 0 && (
-                <Card className="mt-6">
+                <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <TrendingUp className="h-5 w-5 text-green-600" />
@@ -390,35 +559,149 @@ export default function EnhancedPatientDetailPage() {
             progressData={progressMetrics} 
             patientId={patientId} 
           />
+
+          {/* Session Tracking */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Target className="h-5 w-5 text-purple-600" />
+                Session Tracking & Points
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {/* Session Controls */}
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={startNewSession} 
+                    disabled={activeSession !== null}
+                    className="flex-1"
+                  >
+                    <Play className="h-4 w-4 mr-2" />
+                    Start New Session
+                  </Button>
+                  <Button 
+                    onClick={endCurrentSession} 
+                    disabled={activeSession === null}
+                    variant="outline"
+                    className="flex-1"
+                  >
+                    <Square className="h-4 w-4 mr-2" />
+                    End Session
+                  </Button>
+                </div>
+
+                {/* Active Session Display */}
+                {activeSession && (
+                  <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium text-blue-900">Active Session #{activeSession.sessionNumber}</h4>
+                      <Badge className="bg-green-100 text-green-800">
+                        Live
+                      </Badge>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                      <div>
+                        <span className="text-gray-600">Started:</span>
+                        <div className="font-medium">{activeSession.startTime}</div>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Points:</span>
+                        <div className="font-medium">{activeSession.points}/100</div>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Mood:</span>
+                        <div className="font-medium">{activeSession.mood}</div>
+                      </div>
+                      <div>
+                        <span className="text-gray-600">Willingness:</span>
+                        <div className="font-medium">{activeSession.willingnessToShare}/10</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Session History */}
+                <div className="space-y-2">
+                  <h4 className="font-medium">Session History</h4>
+                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                    {sessionTracking
+                      .slice()
+                      .reverse()
+                      .map((session) => (
+                        <div key={session.sessionId} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <div className="flex-shrink-0">
+                              {session.isActive ? (
+                                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              ) : (
+                                <div className="w-2 h-2 bg-gray-400 rounded-full"></div>
+                              )}
+                            </div>
+                            <div>
+                              <div className="font-medium">Session #{session.sessionNumber}</div>
+                              <div className="text-sm text-gray-600">
+                                {session.date} • {session.startTime}
+                                {session.endTime && ` - ${session.endTime}`}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <div className="font-medium">{session.points}/100 pts</div>
+                            <div className="text-sm text-gray-600">{session.mood}</div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        {/* Voice AI Tab */}
+        {/* Voice AI Tab - Simplified for downloads and advanced features */}
         <TabsContent value="voice" className="space-y-6">
-          <VoiceAnalysis 
-            onTranscriptComplete={handleVoiceTranscriptComplete}
-          />
-          
-          <SessionRecording 
-            patientId={patientId}
-            patientName={patient.name}
-            onTranscriptGenerated={setSessionNote}
-          />
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Mic className="h-5 w-5 text-purple-600" />
+                Voice AI Management
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="text-center p-6 border-2 border-dashed border-gray-300 rounded-lg">
+                  <Mic className="h-12 w-12 mx-auto mb-4 text-gray-400" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">Voice Analysis Features</h3>
+                  <p className="text-gray-600 mb-4">Access advanced voice analysis features and download session recordings</p>
+                  <div className="space-y-2">
+                    <Button variant="outline" className="w-full">
+                      <Download className="h-4 w-4 mr-2" />
+                      Download Session Recordings
+                    </Button>
+                    <Button variant="outline" className="w-full">
+                      <FileText className="h-4 w-4 mr-2" />
+                      Export Voice Analysis Reports
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        {/* Emotional AI Tab */}
-        <TabsContent value="emotional" className="space-y-6">
-          <EmotionalIntelligence 
-            sessionNotes={sessionNotes.map(note => note.noteText)}
-            patientId={patientId}
-          />
-        </TabsContent>
-
-        {/* Predictive AI Tab */}
-        <TabsContent value="predictive" className="space-y-6">
-          <PredictiveForecasting 
-            progressData={progressMetrics}
-            patientId={patientId}
-          />
+        {/* AI Analysis Tab - Merged Emotional and Predictive */}
+        <TabsContent value="ai-analysis" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <EmotionalIntelligence 
+              sessionNotes={sessionNotes.map(note => note.noteText)}
+              patientId={patientId}
+            />
+            <PredictiveForecasting 
+              progressData={progressMetrics}
+              patientId={patientId}
+            />
+          </div>
         </TabsContent>
 
         {/* Documentation Tab */}
@@ -430,20 +713,12 @@ export default function EnhancedPatientDetailPage() {
           />
         </TabsContent>
 
-        {/* Advanced Features Tab */}
-        <TabsContent value="advanced" className="space-y-6">
-          <Gamification 
-            progressData={progressMetrics}
-            sessionCount={sessionNotes.length}
-            patientId={patientId}
-          />
-          
-          <DemoMetrics 
-            progressData={progressMetrics}
-            sessionCount={sessionNotes.length}
-            patientCount={1}
-          />
+        {/* Patient History Tab */}
+        <TabsContent value="patient-history" className="space-y-6">
+          <PatientHistory patientId={patientId} patientName={patient.name} />
         </TabsContent>
+
+
       </Tabs>
     </div>
   );
